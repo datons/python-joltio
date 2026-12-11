@@ -131,7 +131,8 @@ def test_self_update_explains_python_upgrade(cli: tuple[typer.Typer, _Capture], 
     assert "pip install --upgrade joltio" in result.stdout
 
 
-def test_data_query_uses_session_and_data_api_spec(cli: tuple[typer.Typer, _Capture], monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("quality_scope", [None, [{"table": "esios.indicators", "split": "10142/8741", "from": "2026-09-26", "to": "2026-09-26", "timezone": "Europe/Madrid"}]])
+def test_data_query_uses_session_and_data_api_spec(cli: tuple[typer.Typer, _Capture], monkeypatch: pytest.MonkeyPatch, quality_scope) -> None:
 
     app, _ = cli
     monkeypatch.setattr(config, "load_session", lambda: config.Session("tok", "https://x", "https://api.x"))
@@ -142,14 +143,20 @@ def test_data_query_uses_session_and_data_api_spec(cli: tuple[typer.Typer, _Capt
     def stream(client, method, url, **kwargs):
         full_url = str(client.base_url).rstrip("/") + url
         calls.append({"method": method, "url": full_url, **kwargs})
-        yield httpx.Response(200, json={"rows": [{"value": 1}]}, request=httpx.Request(method, full_url))
+        yield httpx.Response(200, json={"rows": [{"value": 1}], "data_quality": [{"status": "unverified", "present_slots": None}]}, request=httpx.Request(method, full_url))
 
     monkeypatch.setattr(httpx.Client, "stream", stream)
-    result = runner.invoke(app, ["data", "query", "select 1"])
+    args = ["data", "query", "select 1"]
+    if quality_scope is not None:
+        import json
+        args += ["--quality-scope", json.dumps(quality_scope)]
+    result = runner.invoke(app, args)
     assert result.exit_code == 0, result.stdout
     assert '"value": 1' in result.stdout
     assert calls[0]["url"] == "https://data.x/data/query"
-    assert calls[0]["json"] == {"sql": "select 1"}
+    assert calls[0]["json"] == {"sql": "select 1", **({"quality_scope": quality_scope} if quality_scope is not None else {})}
+    assert '"data_quality"' in result.stdout
+    assert '"unverified"' in result.stdout
     assert calls[0]["headers"]["Authorization"] == "Bearer tok"
 
 

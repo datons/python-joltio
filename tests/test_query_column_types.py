@@ -47,3 +47,21 @@ def test_pandas_reads_integers_sent_as_text_as_integer_columns():
     assert pd.api.types.is_integer_dtype(df["n"]) and df["n"].tolist() == [96, 92]
     assert pd.api.types.is_integer_dtype(df["nullable"]) and df["nullable"].isna().tolist() == [False, True]
     assert pd.api.types.is_float_dtype(df["price"])
+
+
+def test_dataframe_query_retains_quality_and_warns_instead_of_silently_discarding_it():
+    quality = [{"status": "source_gap", "summary": "Datos incompletos también en REE.", "expected_slots": None}]
+    scope = [{"table": "esios.indicators", "split": "10142/8741", "from": "2026-09-26", "to": "2026-09-26", "timezone": "Europe/Madrid"}]
+    class Client:
+        body = None
+        def post(self, path, *, json):
+            self.body = json
+            return {**RESULT.model_dump(), "data_quality": quality}
+    client = Client()
+    manager = EsiosDataManager(client)
+    with pytest.warns(UserWarning, match="Datos incompletos"):
+        frame = manager.query("SELECT count() FROM esios.indicators", quality_scope=scope)
+    assert frame.height == 2
+    assert client.body["quality_scope"] == scope
+    assert manager.last_query_result.data_quality == quality
+    assert manager.query_raw("SELECT count() FROM esios.indicators", quality_scope=scope).data_quality == quality

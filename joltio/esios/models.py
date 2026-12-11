@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel
+from typing import Any
+
+from pydantic import BaseModel, Field
 
 
 class ColumnInfo(BaseModel):
@@ -93,6 +95,9 @@ class QueryResult(BaseModel):
     query_type: str
     max_rows_applied: int
     truncated: bool
+    data_quality: list[dict[str, Any]] = Field(default_factory=list)
+    freshness: list[dict[str, Any]] = Field(default_factory=list)
+    coverage: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class SearchResult(BaseModel):

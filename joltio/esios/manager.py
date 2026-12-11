@@ -10,6 +10,7 @@ Endpoints:
 from __future__ import annotations
 
 import re
+import warnings
 from typing import TYPE_CHECKING, Any, Literal
 
 import polars as pl
@@ -116,6 +117,7 @@ class EsiosDataManager:
 
     def __init__(self, client: Client):
         self._client = client
+        self.last_query_result: QueryResult | None = None
 
     def download(
         self,
@@ -139,6 +141,7 @@ class EsiosDataManager:
         *,
         limit: int | None = None,
         backend: Backend = "polars",
+        quality_scope: list[dict[str, Any]] | None = None,
     ) -> Any:
         """Execute a read-only SQL query and return a DataFrame.
 
@@ -160,14 +163,20 @@ class EsiosDataManager:
         if limit is not None:
             body["limit"] = limit
 
+        if quality_scope is not None:
+            body["quality_scope"] = quality_scope
         data = self._client.post(f"{API_PREFIX}/query", json=body)
         result = QueryResult.model_validate(data)
+        self.last_query_result = result
+        for item in result.data_quality:
+            if item.get("status") != "complete":
+                warnings.warn(str(item.get("summary") or "Data completeness is unverified; inspect last_query_result.data_quality."), UserWarning, stacklevel=2)
 
         if backend == "pandas":
             return self._to_pandas(result)
         return self._to_polars(result)
 
-    def query_raw(self, sql: str, *, limit: int | None = None) -> QueryResult:
+    def query_raw(self, sql: str, *, limit: int | None = None, quality_scope: list[dict[str, Any]] | None = None) -> QueryResult:
         """Execute a query and return the raw API response (no DataFrame conversion).
 
         Useful when you need metadata (query_type, truncated, max_rows_applied)
@@ -177,8 +186,11 @@ class EsiosDataManager:
         if limit is not None:
             body["limit"] = limit
 
+        if quality_scope is not None:
+            body["quality_scope"] = quality_scope
         data = self._client.post(f"{API_PREFIX}/query", json=body)
-        return QueryResult.model_validate(data)
+        self.last_query_result = QueryResult.model_validate(data)
+        return self.last_query_result
 
     def metadata(
         self,

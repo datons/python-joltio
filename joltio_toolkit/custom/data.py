@@ -46,13 +46,26 @@ def _data_without_metadata(chunks: Iterable[bytes]) -> Iterator[bytes]:
     yield from stream
 
 
-def query(sql: str, format: Literal["json", "csv", "parquet"] = typer.Option("json", "--format")) -> None:
+def query(
+    sql: str,
+    format: Literal["json", "csv", "parquet"] = typer.Option("json", "--format"),
+    quality_scope: str | None = typer.Option(None, "--quality-scope", help="Lista JSON con table, split, from, to y timezone del período que quieres comprobar."),
+) -> None:
+    body: dict = {"sql": sql}
+    if quality_scope is not None:
+        try:
+            scopes = json.loads(quality_scope)
+        except json.JSONDecodeError as exc:
+            raise CliError("quality-scope debe contener una lista JSON válida.") from exc
+        if not isinstance(scopes, list):
+            raise CliError("quality-scope debe contener una lista JSON.")
+        body["quality_scope"] = scopes
     session = config.load_session()
     headers = _headers(session.token)
     response_format = "csv" if format == "parquet" else format
     url = f"{config.data_api_url()}/query"
     try:
-        with Client(base_url=config.data_api_url(), _allow_anonymous=True, _session_token=session.token) as client, client.stream_response("POST", "/query", params={"format": response_format}, json={"sql": sql}, headers=headers) as response:
+        with Client(base_url=config.data_api_url(), _allow_anonymous=True, _session_token=session.token) as client, client.stream_response("POST", "/query", params={"format": response_format}, json=body, headers=headers) as response:
             if response.status_code >= 400:
                 raise CliError(f"Data respondió {response.status_code}: {response.read().decode(errors='replace')}")
             if format == "json":

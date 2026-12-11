@@ -114,8 +114,8 @@
           "limit": {
             "anyOf": [
               {
-                "maximum": 100000.0,
-                "minimum": 1.0,
+                "maximum": 100000,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -149,6 +149,46 @@
             ],
             "description": "GraphQL variables (only with `graphql`).",
             "title": "Variables"
+          },
+          "quality_scope": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "table": {
+                  "type": "string",
+                  "pattern": "^[a-z_][a-z0-9_]*\\.[a-z_][a-z0-9_]*$"
+                },
+                "split": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "from": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "to": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "timezone": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              },
+              "required": [
+                "table",
+                "split",
+                "from",
+                "to",
+                "timezone"
+              ]
+            }
           }
         },
         "title": "QueryRequest",
@@ -239,14 +279,14 @@
           },
           "limit": {
             "default": 50,
-            "maximum": 1000.0,
-            "minimum": 1.0,
+            "maximum": 1000,
+            "minimum": 1,
             "title": "Limit",
             "type": "integer"
           },
           "offset": {
             "default": 0,
-            "minimum": 0.0,
+            "minimum": 0,
             "title": "Offset",
             "type": "integer"
           },
@@ -1618,7 +1658,7 @@
     },
     "/query": {
       "post": {
-        "description": "Execute a read-only query — you write it, in the language that fits.\n\nTWO DIALECTS (mutually exclusive):\n- `sql` → ClickHouse analytics: aggregations, pivots, window functions,\n  time-series. Use for \"compute numbers\".\n- `graphql` (+ optional `variables`) → typed entity navigation with\n  nested relationship traversal over PG (units, companies, groups,\n  installations, nodes). Use for \"walk the entity graph\". Introspection\n  (__schema) is free; pre-flight cost with first: 1 reading extensions.cost.\n\nDo not assume table names. Call `my_status()` for your plan and date windows, `describe()` for current columns, and `guide(topic='dialects')` for dialect traps.\nFilter by a time range inside your window and by geography or program when relevant. Prefer aggregated results.\nQuery responses include freshness badges for explicit indicator IDs; disclose stale data when citing a result.",
+        "description": "Run one read-only SELECT or GraphQL query. Send quality_scope to assess an explicit table/series/date range. Always show data_quality warnings; recent data and done never certify completeness. Raw rows and aggregate rows have separate plan limits; a response over the limit has truncated: true.",
         "operationId": "run_query_query_post",
         "parameters": [
           {

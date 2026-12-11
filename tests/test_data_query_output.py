@@ -48,3 +48,19 @@ def test_data_tools_add_only_what_the_backend_does_not_proxy():
     # Claves, plan, uso, cobertura… ya existen como proxies del backend en /api/data: no se duplican.
     assert not names & {"data_keys_create", "data_keys_list", "data_plan_list", "data_usage_list", "data_coverage_list", "data_members_move_seat", "data_reingests_create"}
     assert all("-" not in name for name in names)
+
+
+
+def test_zero_rows_keep_the_period_warning_and_unknown_count(capsys):
+    metadata = b'# row_count=0 data_quality=[{"status":"unverified","present_slots":null}]\n'
+    data, warning = _join([metadata, b"n\n"], capsys)
+    assert data == b"n\n"
+    assert warning == metadata.decode()
+
+
+def test_packaged_mcp_query_accepts_scope_without_narrowing_legacy_responses():
+    from joltio_toolkit.spec import bundled_data_spec
+    document = bundled_data_spec()
+    assert document["components"]["schemas"]["QueryRequest"]["properties"]["quality_scope"]["type"] == "array"
+    # SQL, GraphQL and text formats keep the existing unconstrained response.
+    assert document["paths"]["/query"]["post"]["responses"]["200"]["content"]["application/json"]["schema"] == {}
