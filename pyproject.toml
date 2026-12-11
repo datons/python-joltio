@@ -1,6 +1,6 @@
 [project]
 name = "joltio"
-version = "0.4.4"
+version = "0.4.5"
 description = "Cliente Python y CLI de Joltio"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -19,7 +19,7 @@ Repository = "https://github.com/datons/python-joltio"
 Changelog = "https://github.com/datons/python-joltio/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
-mcp = ["httpx2>=2.13", "fastmcp>=4.0"]
+mcp = []
 pandas = ["pandas>=2.0"]
 parquet = ["pyarrow>=25.0"]
 

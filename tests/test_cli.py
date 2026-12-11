@@ -337,38 +337,34 @@ def test_whoami_shows_effective_workspace(monkeypatch, tmp_path):
     assert '"slug": "alpha"' in result.stdout
 
 
-def test_mcp_uses_effective_workspace(monkeypatch, tmp_path):
-    import fastmcp
-    import httpx2
-
+def test_mcp_uses_native_registry_and_effective_workspace(monkeypatch, tmp_path):
     from joltio_toolkit.custom import mcp
 
     monkeypatch.setenv("JOLTIO_SESSION", str(tmp_path / "session.json"))
+    monkeypatch.delenv("JOLTIO_TOKEN", raising=False)
     config.store_session(token="tok", base_url="https://x", api_url="https://api.x")
     config.store_workspace("beta")
-    monkeypatch.setattr(mcp, "load_spec", lambda: FIXTURE_SPEC)
-    monkeypatch.setattr(mcp, "load_data_spec", lambda: {"paths": {"/query": {"post": {"operationId": "run_query_query_post"}}}})
-    clients = []
-    mounted = []
-
-    def fake_client(**kwargs):
-        clients.append(kwargs)
-        return object()
-
-    class Server:
-        def mount(self, server):
-            mounted.append(server)
-
-        def run(self):
-            return None
-
-    monkeypatch.setattr(httpx2, "AsyncClient", fake_client)
-    monkeypatch.setattr(fastmcp.FastMCP, "from_openapi", lambda **kwargs: Server())
+    monkeypatch.setattr(mcp, "native_cli", lambda: "/verified/joltio")
+    calls = []
+    monkeypatch.setattr(mcp.os, "execve", lambda *args: calls.append(args))
     mcp.mcp()
-    # Backend y Data API: las dos con la misma credencial y el workspace efectivo.
-    assert [client["headers"] for client in clients] == [{"Authorization": "Bearer tok", "X-Joltio-Workspace": "beta"}] * 2
-    assert clients[1]["base_url"] == config.data_api_url()
-    assert len(mounted) == 1
+    executable, arguments, environment = calls[0]
+    assert executable == "/verified/joltio"
+    assert arguments == [executable, "--workspace", "beta", "mcp"]
+    assert environment["JOLTIO_SESSION"] == str(tmp_path / "session.json")
+    assert environment["JOLTIO_API_URL"] == "https://api.x"
+    # The long-lived native server renews the persisted session itself.
+    assert "JOLTIO_TOKEN" not in environment
+
+
+def test_mcp_never_recurses_into_the_python_wrapper(monkeypatch, tmp_path):
+    from joltio_toolkit.custom import mcp
+    from joltio_toolkit.http import CliError
+    wrapper = tmp_path / "joltio"
+    wrapper.write_text("#!/usr/bin/env python3\n")
+    monkeypatch.setenv("JOLTIO_NATIVE_CLI", str(wrapper))
+    with pytest.raises(CliError, match="CLI nativa"):
+        mcp.native_cli()
 
 
 def test_admin_workspace_provision_flags_and_json(cli: tuple[typer.Typer, _Capture]) -> None:

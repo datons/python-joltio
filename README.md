@@ -1,12 +1,12 @@
 # Joltio · librería Python y CLI
 
-`pip install joltio` instala `import joltio` y el comando `joltio`. Los módulos de la CLI se derivan del OpenAPI del backend y de Data. MCP es opcional (`joltio[mcp]`); el motor de apps se descarga desde `cdn.joltio.app` la primera vez que se usa y se verifica con SHA-256.
+`pip install joltio` instala `import joltio` y el comando `joltio`. Los módulos de la CLI se derivan del OpenAPI del backend y de Data. MCP local delega en la CLI nativa 0.6.0 o posterior, con la misma sesión; el motor de apps se descarga desde `cdn.joltio.app` la primera vez que se usa y se verifica con SHA-256.
 
 ## Primer uso
 
 - **Python o cuaderno personal:** `pip install joltio`, `joltio login` y `from joltio import Client; j = Client()`. `joltio data quickstart mi-carpeta` descarga el mismo cuaderno, README y plantillas `.env` del panel. Si prefieres clave, define `JOLTIO_API_KEY` en tu entorno o `.env`.
 - **Terminal:** `uv tool install joltio`, `joltio login` y `joltio data query "SELECT max(datetime) FROM omie.prices"`.
-- **Agentes:** el MCP alojado en `https://api.joltio.app/mcp` no requiere instalación. Para MCP local: `uv tool install 'joltio[mcp]'`, `joltio login` y `claude mcp add joltio -- joltio mcp`.
+- **Agentes:** el MCP alojado en `https://api.joltio.app/mcp` no requiere instalación. Para MCP local, instala la CLI nativa desde https://joltio.app/cli, ejecuta `joltio login` y `claude mcp add joltio -- joltio mcp` (o `codex mcp add joltio -- joltio mcp`). El comando Python `joltio mcp` sigue disponible y delega en ese mismo binario; `JOLTIO_NATIVE_CLI` permite seleccionarlo cuando ambas CLI conviven.
 - **Apps:** `uv tool install joltio`, `joltio login` y `joltio artifacts init`; continúa con `artifacts dev` y `artifacts publish`. El motor se descarga automáticamente por plataforma.
 - **CI:** instala `joltio` en el entorno del job y pasa una clave específica por `JOLTIO_API_KEY`; no uses una sesión interactiva compartida.
 - **Personal de Datons:** cuando exista la entrada del catálogo (issue CRM `130d8591`), instala o sincroniza con `zm package sync joltio`. Hasta entonces usa `uv tool install joltio`.

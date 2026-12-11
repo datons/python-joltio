@@ -4,10 +4,14 @@ import types
 from pathlib import Path
 
 import httpx
+import matplotlib
 import polars as pl
 import pytest
 
 import joltio.client
+
+# The notebook examples must run headlessly on developer machines as well as CI.
+matplotlib.use("Agg", force=True)
 
 # Fixture generado desde apps/web/src/lib/data/code-examples.ts (python-examples.test.ts lo mantiene al día): son los fragmentos que el panel y el cuaderno de arranque enseñan a los clientes.
 EXAMPLES = json.loads((Path(__file__).parent / "fixtures" / "panel_python_examples.json").read_text(encoding="utf-8"))
